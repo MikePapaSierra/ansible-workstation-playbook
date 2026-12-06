@@ -24,6 +24,49 @@
     - ollama
     - ai-agents
 
+# Ollama's default 4096-token context is too small for agentic clients
+# like OpenCode; see ollama_context_length in defaults/main.yml for the
+# token/VRAM math behind this value.
+- name: Ensure Ollama systemd drop-in directory exists
+  become: true
+  ansible.builtin.file:
+    path: /etc/systemd/system/ollama.service.d
+    state: directory
+    mode: "0755"
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Configure Ollama's context window
+  become: true
+  ansible.builtin.copy:
+    dest: /etc/systemd/system/ollama.service.d/override.conf
+    content: |
+      [Service]
+      Environment="OLLAMA_CONTEXT_LENGTH={{ ollama_context_length }}"
+    mode: "0644"
+  register: _ollama_override
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Reload systemd and restart Ollama after a context window change
+  become: true
+  ansible.builtin.systemd:
+    name: ollama
+    state: restarted
+    daemon_reload: true
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+    - _ollama_override.changed
+  tags:
+    - ollama
+    - ai-agents
+
 - name: List models already pulled by Ollama
   become: false
   ansible.builtin.command: ollama list

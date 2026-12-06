@@ -60,6 +60,15 @@ ollama_hosts:
 ollama_models:
   - hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M
 
+# Ollama's default context window (4096 tokens) is too small for agentic
+# clients: OpenCode's own system prompt plus its tool definitions alone run
+# ~17k tokens, before any actual conversation. 32768 clears that with room
+# to spare and keeps GPU memory usage comfortable: at Q4_K_M, Qwen3.5 9B
+# plus a 32K context uses ~6.9GB of VRAM (confirmed via `ollama ps` /
+# `nvidia-smi`), leaving ~3.5GB of headroom on the RTX 3060 12GB alongside
+# the desktop's own GPU usage (~1.8GB for Xorg/picom).
+ollama_context_length: 32768
+
 # Herdr keeps runtime state beside its active configuration. Keep the Git
 # checkout separate and link only the portable, reviewed configuration files.
 herdr_config_repository: git@github.com:MikePapaSierra/herdr.git

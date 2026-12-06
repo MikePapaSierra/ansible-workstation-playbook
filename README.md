@@ -89,6 +89,13 @@ Copilot CLIs, then wires them together:
   `ollama pull`-able references to `ollama_models` in
   `roles/ai-agents/defaults/main.yml` to cache additional models, and more
   hostnames to `ollama_hosts` as other machines get a GPU worth using.
+  Also raises Ollama's context window to `ollama_context_length` (32768)
+  via a `/etc/systemd/system/ollama.service.d/override.conf` drop-in:
+  Ollama's 4096-token default is too small for agentic clients like
+  OpenCode, whose own system prompt and tool definitions alone run ~17k
+  tokens. OpenCode itself is wired up to this model through the tracked
+  [OpenCode configuration](https://github.com/MikePapaSierra/opencode)'s
+  `ollama` provider entry.
 
 Node.js and npm are not installed directly: they already arrive as a
 dependency of the `opencode-bin`/`claude-code`/`github-copilot-cli` AUR
