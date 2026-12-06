@@ -38,9 +38,15 @@ ai_agent_skills:
     agents: "*"
 
 # Local LLMs served by Ollama with CUDA acceleration (see tasks/ollama.yml).
-# Desktop-only: a GPU worth dedicating several GB of VRAM to isn't assumed on
-# laptops, servers, or VMs provisioned by this playbook.
 #
+# Hosts with a dedicated GPU worth dedicating several GB of VRAM to. Checked
+# against ansible_facts['hostname'], which is exact and has none of
+# form_factor's ambiguity (a "Desktop"-chassis machine can still have only
+# integrated graphics): this is only "bawzi" (the workstation, RTX 3060
+# 12GB) for now, not "offuk" (the laptop, no dedicated GPU).
+ollama_hosts:
+  - bawzi
+
 # Qwen3.5 9B (Q4_K_M) was chosen for the RTX 3060 12GB: the quant needs
 # ~6.6GB of VRAM, leaving ~5GB of headroom on the 12GB card, and it's the
 # best-scoring open model that comfortably fits a 12GB GPU per

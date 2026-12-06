@@ -7,7 +7,7 @@
     name: ollama-cuda
     state: "{{ pkg_state }}"
   when:
-    - ansible_facts['form_factor'] == "Desktop"
+    - ansible_facts['hostname'] in ollama_hosts
   tags:
     - ollama
     - ai-agents
@@ -19,7 +19,7 @@
     enabled: true
     state: started
   when:
-    - ansible_facts['form_factor'] == "Desktop"
+    - ansible_facts['hostname'] in ollama_hosts
   tags:
     - ollama
     - ai-agents
@@ -30,7 +30,7 @@
   register: _ollama_models_installed
   changed_when: false
   when:
-    - ansible_facts['form_factor'] == "Desktop"
+    - ansible_facts['hostname'] in ollama_hosts
   tags:
     - ollama
     - ai-agents
@@ -40,7 +40,7 @@
   ansible.builtin.command: "ollama pull {{ item }}"
   loop: "{{ ollama_models }}"
   when:
-    - ansible_facts['form_factor'] == "Desktop"
+    - ansible_facts['hostname'] in ollama_hosts
     - item not in _ollama_models_installed.stdout
   tags:
     - ollama

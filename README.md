@@ -74,9 +74,10 @@ Copilot CLIs, then wires them together:
   `roles/ai-agents/defaults/main.yml` to install more.
 - Installs `ollama-cuda` to run local open-weight LLMs on the NVIDIA GPU,
   enables the `ollama` systemd service, and pulls the models listed in
-  `ollama_models`. Desktop-only (`ansible_facts['form_factor'] ==
-  "Desktop"`), since it assumes a GPU worth dedicating several GB of VRAM
-  to. The default is Qwen3.5 9B at the Q4_K_M quant
+  `ollama_models`. Restricted to the hosts listed in `ollama_hosts`
+  (checked against `ansible_facts['hostname']`) — currently only `bawzi`
+  (the workstation, RTX 3060 12GB), not `offuk` (the laptop, no dedicated
+  GPU). The default is Qwen3.5 9B at the Q4_K_M quant
   (`hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`), picked for a 12GB card
   (RTX 3060 12GB): it needs ~6.6GB of VRAM, leaving ~5GB of headroom, and is
   the best-scoring open model that comfortably fits 12GB per
@@ -86,7 +87,8 @@ Copilot CLIs, then wires them together:
   `ollama run hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`, or talk to it through
   the OpenAI-compatible API at `http://localhost:11434/v1`. Add more
   `ollama pull`-able references to `ollama_models` in
-  `roles/ai-agents/defaults/main.yml` to cache additional models.
+  `roles/ai-agents/defaults/main.yml` to cache additional models, and more
+  hostnames to `ollama_hosts` as other machines get a GPU worth using.
 
 Node.js and npm are not installed directly: they already arrive as a
 dependency of the `opencode-bin`/`claude-code`/`github-copilot-cli` AUR
