@@ -2,6 +2,9 @@
 - name: Install AI agent CLIs
   ansible.builtin.import_tasks: install.yml
 
+- name: Install Ollama for local LLMs
+  ansible.builtin.import_tasks: ollama.yml
+
 - name: Install Herdr configuration
   ansible.builtin.import_tasks: herdr.yml
 

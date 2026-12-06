@@ -72,6 +72,23 @@ Copilot CLIs, then wires them together:
   Copilot, OpenCode, etc.) and links each skill into that agent's own skills
   directory. Add entries to `ai_agent_skills` in
   `roles/ai-agents/defaults/main.yml` to install more.
+- Installs `ollama-cuda` to run local open-weight LLMs on the NVIDIA GPU,
+  enables the `ollama` systemd service, and pulls the models listed in
+  `ollama_models`. Restricted to the hosts listed in `ollama_hosts`
+  (checked against `ansible_facts['hostname']`) — currently only `bawzi`
+  (the workstation, RTX 3060 12GB), not `offuk` (the laptop, no dedicated
+  GPU). The default is Qwen3.5 9B at the Q4_K_M quant
+  (`hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`), picked for a 12GB card
+  (RTX 3060 12GB): it needs ~6.6GB of VRAM, leaving ~5GB of headroom, and is
+  the best-scoring open model that comfortably fits 12GB per
+  [llmrun.dev](https://llmrun.dev/model/qwen-qwen3-5-9b). Verified on this
+  hardware: `ollama ps` reports the model fully offloaded to the GPU
+  (`100% GPU`). Run it with
+  `ollama run hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M`, or talk to it through
+  the OpenAI-compatible API at `http://localhost:11434/v1`. Add more
+  `ollama pull`-able references to `ollama_models` in
+  `roles/ai-agents/defaults/main.yml` to cache additional models, and more
+  hostnames to `ollama_hosts` as other machines get a GPU worth using.
 
 Node.js and npm are not installed directly: they already arrive as a
 dependency of the `opencode-bin`/`claude-code`/`github-copilot-cli` AUR
@@ -89,6 +106,8 @@ flowchart TD
     NvimPlugin["~/.config/nvim/lua/plugins/opencode.lua"]
     Skills["~/.agents/skills (via npx skills)"]
     FreeCAD["FreeCAD MCP"]
+    Ollama["Ollama service (GPU)"]
+    Models["ollama_models (e.g. Qwen3.5 9B)"]
 
     Playbook --> Agents
     Agents --> OpenCodeRepo
@@ -98,13 +117,16 @@ flowchart TD
     HerdrRepo -->|"symlinks"| HerdrConfig
     Agents --> Skills
     Agents --> FreeCAD
+    Agents --> Ollama
+    Ollama --> Models
 ```
 
 Apply only this setup with:
 
 ``ansible-playbook playbook.yml -l localhost -t ai-agents``
 
-Or a single piece of it with the `herdr`, `opencode`, `skills`, or `mcp` tags,
+Or a single piece of it with the `herdr`, `opencode`, `skills`, `mcp`, or
+`ollama` tags,
 e.g.:
 
 ``ansible-playbook playbook.yml -l localhost -t herdr``

@@ -1,0 +1,47 @@
+---
+# Serves local open-weight LLMs with GPU acceleration. See ollama_models in
+# defaults/main.yml for which models are kept pulled and why.
+- name: Install Ollama with CUDA support
+  become: true
+  ansible.builtin.package:
+    name: ollama-cuda
+    state: "{{ pkg_state }}"
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Enable and start the Ollama service
+  become: true
+  ansible.builtin.systemd:
+    name: ollama
+    enabled: true
+    state: started
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: List models already pulled by Ollama
+  become: false
+  ansible.builtin.command: ollama list
+  register: _ollama_models_installed
+  changed_when: false
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Pull configured Ollama models
+  become: false
+  ansible.builtin.command: "ollama pull {{ item }}"
+  loop: "{{ ollama_models }}"
+  when:
+    - ansible_facts['hostname'] in ollama_hosts
+    - item not in _ollama_models_installed.stdout
+  tags:
+    - ollama
+    - ai-agents
