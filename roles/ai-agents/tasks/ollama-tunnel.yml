@@ -1,0 +1,91 @@
+---
+# Lets ollama_tunnel_hosts (no GPU of their own) use an ollama_hosts
+# machine's GPU over the network, through a local SSH port-forward. See
+# ollama_tunnel_hosts in defaults/main.yml for how this differs from the
+# full server setup in ollama.yml.
+- name: "Install the Ollama client (no CUDA: this host only tunnels to a remote server)"
+  become: true
+  ansible.builtin.package:
+    name: ollama
+    state: "{{ pkg_state }}"
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+# Defensive: the local ollama.service would bind 127.0.0.1:11434 itself and
+# collide with the tunnel's forwarded port below.
+- name: Ensure the local Ollama service stays disabled on tunnel hosts
+  become: true
+  ansible.builtin.systemd:
+    name: ollama
+    enabled: false
+    state: stopped
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+# The tunnel runs as a systemd --user unit, so it needs to keep running
+# without an active login session.
+- name: Check whether lingering is already enabled
+  become: true
+  ansible.builtin.command: "loginctl show-user {{ ansible_facts['env']['USER'] }} -p Linger --value"
+  register: _ollama_linger_check
+  changed_when: false
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Enable lingering so the Ollama tunnel runs without an active login
+  become: true
+  ansible.builtin.command: "loginctl enable-linger {{ ansible_facts['env']['USER'] }}"
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+    - _ollama_linger_check.stdout | trim != "yes"
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Ensure the user systemd directory exists
+  become: false
+  ansible.builtin.file:
+    path: "{{ ansible_facts['user_dir'] }}/.config/systemd/user"
+    state: directory
+    mode: "0755"
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Install the Ollama tunnel systemd unit
+  become: false
+  ansible.builtin.template:
+    src: ollama-tunnel.service.j2
+    dest: "{{ ansible_facts['user_dir'] }}/.config/systemd/user/ollama-tunnel.service"
+    mode: "0644"
+  register: _ollama_tunnel_unit
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents
+
+- name: Enable and start the Ollama tunnel
+  become: false
+  ansible.builtin.systemd:
+    name: ollama-tunnel.service
+    scope: user
+    enabled: true
+    state: "{{ 'restarted' if _ollama_tunnel_unit.changed else 'started' }}"
+    daemon_reload: "{{ _ollama_tunnel_unit.changed }}"
+  when:
+    - ansible_facts['hostname'] in ollama_tunnel_hosts
+  tags:
+    - ollama
+    - ai-agents

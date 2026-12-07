@@ -5,6 +5,9 @@
 - name: Install Ollama for local LLMs
   ansible.builtin.import_tasks: ollama.yml
 
+- name: Install Ollama tunnel to a remote GPU
+  ansible.builtin.import_tasks: ollama-tunnel.yml
+
 - name: Install Herdr configuration
   ansible.builtin.import_tasks: herdr.yml
 

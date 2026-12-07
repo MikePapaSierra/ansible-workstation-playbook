@@ -96,6 +96,25 @@ Copilot CLIs, then wires them together:
   tokens. OpenCode itself is wired up to this model through the tracked
   [OpenCode configuration](https://github.com/MikePapaSierra/opencode)'s
   `ollama` provider entry.
+- Lets the hosts listed in `ollama_tunnel_hosts` reach an `ollama_hosts`
+  machine's GPU over the network instead of running their own model
+  server: installs the plain `ollama` client (no CUDA), keeps its local
+  service disabled so it can't collide with the forwarded port, and
+  installs + enables a `systemd --user` unit
+  (`~/.config/systemd/user/ollama-tunnel.service`) that holds open
+  `ssh -L 11434:127.0.0.1:11434 {{ ollama_tunnel_target }}`, auto-restarting
+  on drops. `loginctl enable-linger` is set so the tunnel runs even
+  without an active login session. Currently just `offuk` (a ThinkPad
+  T480s with only an Intel UHD 620 iGPU) tunneling to `bawzi`. From the
+  tunneled host, `ollama list`/`ollama run ...` and OpenCode's
+  `ollama/hf.co/unsloth/Qwen3.5-9B-GGUF:Q4_K_M` model all work exactly as
+  if Ollama were local — confirmed via `ollama ps` on `bawzi` showing the
+  request served there (`100% GPU`) while the tunneled host's own
+  `~/.ollama` stays empty. Requires key-based SSH already set up in both
+  directions between the two hosts (the tunnel connects out from the
+  `ollama_tunnel_hosts` machine, so it needs its own key trusted on the
+  target, and the target needs to already resolve as an SSH alias from
+  there).
 
 Node.js and npm are not installed directly: they already arrive as a
 dependency of the `opencode-bin`/`claude-code`/`github-copilot-cli` AUR
