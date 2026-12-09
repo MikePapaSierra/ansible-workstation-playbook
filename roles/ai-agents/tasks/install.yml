@@ -45,6 +45,15 @@
     - opencode
     - ai-agents
 
+- name: Remove legacy OpenCode AUR package
+  become: true
+  community.general.pacman:
+    name: opencode-bin
+    state: absent
+  tags:
+    - opencode
+    - ai-agents
+
 - name: Install OpenCode (open source coding agent CLI)
   kewlfft.aur.aur:
     name: opencode-beta
