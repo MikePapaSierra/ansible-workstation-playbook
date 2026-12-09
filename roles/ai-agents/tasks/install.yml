@@ -29,7 +29,7 @@
 
 - name: Install GitHub Copilot CLI
   kewlfft.aur.aur:
-    name: github-copilot-cli
+    name: github-copilot-cli-bin
     use: yay
     state: "{{ pkg_state }}"
   tags:
@@ -47,7 +47,7 @@
 
 - name: Install OpenCode (open source coding agent CLI)
   kewlfft.aur.aur:
-    name: opencode-bin
+    name: opencode-beta
     use: yay
     state: "{{ pkg_state }}"
   tags:
