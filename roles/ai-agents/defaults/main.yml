@@ -24,6 +24,18 @@ ai_mcp_servers:
       - claude
       - copilot
 
+  # Read-only server over Hex's locally recorded meeting transcripts
+  # (https://anoma.ly/hex/mcp). Runs over stdio, no network/account/API
+  # key; reads whatever meetings folder Hex itself writes to on this
+  # machine, so it only does anything once Meetings is turned on in Hex.
+  - name: hex
+    command: hex
+    args:
+      - mcp
+    clients:
+      - claude
+      - copilot
+
 # Agent Skills (https://skills.sh/), installed with the `skills` CLI
 # (`npx skills`), which is the actual source of truth for skill discovery
 # across every agent CLI on the machine (Claude, Copilot, OpenCode, and any
